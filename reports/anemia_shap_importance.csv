@@ -1,0 +1,12 @@
+encoded_feature,mean_absolute_shap_value,interpretation_note
+remainder__Hemoglobin,4.7237067,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__Gender_0,1.3607072,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__Gender_1,0.17501046,Contribution to this model's output; not a causal or medical explanation
+remainder__MCV,0.05714741,Contribution to this model's output; not a causal or medical explanation
+remainder__MCH,0.05641764,Contribution to this model's output; not a causal or medical explanation
+remainder__MCHC,0.026370889,Contribution to this model's output; not a causal or medical explanation
+remainder__Gender__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Hemoglobin__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__MCH__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__MCHC__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__MCV__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation

@@ -1,0 +1,24 @@
+encoded_feature,mean_absolute_shap_value,interpretation_note
+remainder__HbA1c_level,1.6923996,Contribution to this model's output; not a causal or medical explanation
+remainder__blood_glucose_level,1.083074,Contribution to this model's output; not a causal or medical explanation
+remainder__age,0.6889668,Contribution to this model's output; not a causal or medical explanation
+remainder__bmi,0.29390183,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__smoking_history_No Info,0.10079662,Contribution to this model's output; not a causal or medical explanation
+remainder__hypertension,0.094382204,Contribution to this model's output; not a causal or medical explanation
+remainder__heart_disease,0.049532913,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__gender_Male,0.021753015,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__gender_Female,0.011593894,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__smoking_history_not current,0.00018545694,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__smoking_history_former,0.00012100525,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__smoking_history_ever,0.0,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__smoking_history_current,0.0,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__gender_Other,0.0,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__smoking_history_never,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__gender__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__age__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__hypertension__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__heart_disease__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__smoking_history__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__bmi__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__HbA1c_level__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__blood_glucose_level__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation

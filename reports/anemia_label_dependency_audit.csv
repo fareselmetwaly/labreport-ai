@@ -1,0 +1,3 @@
+dataset,gender_code_as_stored,rows,positive_label,positive_rows,positive_hemoglobin_min,positive_hemoglobin_max,negative_label,negative_rows,negative_hemoglobin_min,negative_hemoglobin_max,positive_max_below_negative_min,distinct_labels_per_gender_hemoglobin_pair_max,gender_hemoglobin_pairs_with_conflicting_labels,interpretation
+anemia,0,681,1,208,6.6,11.9,0,473,12.0,16.9,True,1,0,Potential target-construction shortcut; not evidence of clinical generalization.
+anemia,1,740,1,412,9.0,13.4,0,328,13.5,16.9,True,1,0,Potential target-construction shortcut; not evidence of clinical generalization.

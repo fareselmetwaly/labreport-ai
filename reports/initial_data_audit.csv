@@ -1,0 +1,5 @@
+dataset,source_file,rows,columns_including_target_and_id,target_column,target_counts_raw,missing_cells_in_features,columns_with_missing_values,exact_duplicate_rows,rows_with_repeated_feature_values,feature_groups_with_conflicting_targets
+anemia,data/raw/الامراض/انيميا/anemia.csv,1421,6,Result,"{0: 801, 1: 620}",0,{},887,1359,0
+diabetes,data/raw/الامراض/سكر/diabetes_prediction_dataset.csv,100000,9,diabetes,"{0: 91500, 1: 8500}",0,{},3854,7096,91
+liver,data/raw/الامراض/كبد/indian_liver_patient.csv,583,11,Dataset,"{1: 416, 2: 167}",4,{'Albumin_and_Globulin_Ratio': 4},13,26,0
+kidney,data/raw/الامراض/كلي/kidney_disease.csv,400,26,classification,"{'ckd': 248, 'notckd': 150, 'ckd\t': 2}",1009,"{'age': 9, 'bp': 12, 'sg': 47, 'al': 46, 'su': 49, 'rbc': 152, 'pc': 65, 'pcc': 4, 'ba': 4, 'bgr': 44, 'bu': 19, 'sc': 17, 'sod': 87, 'pot': 88, 'hemo': 52, 'pcv': 70, 'wc': 105, 'rc': 130, 'htn': 2, 'dm': 2, 'cad': 2, 'appet': 1, 'pe': 1, 'ane': 1}",0,0,0

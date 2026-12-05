@@ -1,0 +1,5 @@
+dataset,split_method,random_state,train_rows,test_rows,train_target_counts,test_target_counts,feature_groups_in_both_splits,missing_cells_train_not_imputed,missing_cells_test_not_imputed
+anemia,StratifiedGroupKFold: identical feature rows stay together,42,1137,284,"{0: 641, 1: 496}","{0: 160, 1: 124}",0,0,0
+diabetes,StratifiedGroupKFold: identical feature rows stay together,42,79999,20001,"{0: 73199, 1: 6800}","{0: 18301, 1: 1700}",0,0,0
+liver,StratifiedGroupKFold: identical feature rows stay together,42,466,117,"{1: 333, 2: 133}","{1: 83, 2: 34}",0,4,0
+kidney,Stratified 80/20 split; no repeated feature rows found in audit,42,320,80,"{'ckd': 200, 'notckd': 120}","{'ckd': 50, 'notckd': 30}",0,823,189
