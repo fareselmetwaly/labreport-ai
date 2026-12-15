@@ -29,7 +29,7 @@ Interpreting routine laboratory reports presents three core challenges in real-w
 
 ## System Architecture
 
-    [Lab Report (PDF / Image) or Manual Entry]
+    [Lab Report Manual Entry]
                        │
                        ▼
           ┌─────────────────────────┐
