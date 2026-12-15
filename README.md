@@ -1,157 +1,219 @@
-# LabReport AI — مشروع تعلم الآلة
+&lt;div align=&quot;center&quot;&gt;
 
-## حالة التسليم باختصار
+# LabReport AI
 
-هذا المستودع يحتوي تطبيق ML قابلًا لإعادة التشغيل لأربع مهام تصنيف مستقلة (أنيميا، سكري، كبد، كلى)، ملفات تدريب واختبار منفصلة، نماذج محفوظة، تقارير، اختبارات آلية، وواجهة Gradio لتجربة القيم يدويًا.
+**Bilingual Clinical Lab Triage, Explainable Machine Learning & Cited Medical RAG Assistant**
 
-**المهم:** واجهة Gradio الحالية لا تقرأ الصور أو PDF، ولا تستدعي Docling أو Agent أو RAG. هي واجهة لاختبار النماذج بالقيم المنظمة يدويًا. لذلك فهي تنفذ تجربة النماذج والتحقق من المدخلات وشرح المخرجات، لكنها ليست بعد نظام رفع تقرير واستخراج قيم وتوجيه تلقائي كاملًا.
+[Python](https://www.google.com/search?q=https%3A%2F%2Fwww.python.org%2F)
+[XGBoost](https://www.google.com/search?q=https%3A%2F%2Fxgboost.readthedocs.io%2F)
+[Gradio](https://www.google.com/search?q=https%3A%2F%2Fwww.gradio.app%2F)
+[SHAP](https://www.google.com/search?q=https%3A%2F%2Fshap.readthedocs.io%2F)
+[n8n](https://www.google.com/search?q=https%3A%2F%2Fn8n.io%2F)
+[Docker](https://www.google.com/search?q=https%3A%2F%2Fhuggingface.co%2Fspaces)
 
-## متطلبات الدكتورة وحالة التنفيذ
+*Turning complex lab abbreviations (`HbA1c`, `ALT`, `Creatinine`, `Hemoglobin`) into clear, explainable insights and WHO/ADA-grounded guidance in Arabic (RTL) and English (LTR).*
 
-| المتطلب المنقول | ما نفذناه | الحالة والحدود |
-|---|---|---|
-| Dataset quality and justification | فحصنا أحجام البيانات والأعمدة والهدف والتوزيع والنواقص والتكرارات، ووثقنا المصادر والقيود | مطبق كمشروع أكاديمي أولي. جودة بعض التسميات وطريقة جمع السجلات تحتاج توثيقًا أقوى، والبيانات ليست تحققًا طبيًا |
-| Preprocessing and no data leakage | أبقينا الخام، وحّدنا الصيغ، قسمنا قبل حساب التعويض، تعلمنا التعويض والترميز والأوزان من التدريب فقط، وفحصنا عدم تداخل المدخلات المتطابقة | مطبق ومختبر برمجيًا على التقسيم الحالي. لا يوجد معرّف مريض/مستشفى للتحقق من استقلال المجموعات |
-| Model choice with at least one baseline | XGBoost منفصل لكل مرض وقارناه بخط أساس يتنبأ دائمًا بالفئة الأكثر شيوعًا في التدريب | مطبق. لم نجرِ بحثًا شاملًا عن أفضل hyperparameters |
-| Proper evaluation metrics | Accuracy وBalanced Accuracy وPrecision وRecall وSpecificity وF1 وROC-AUC وPR-AUC ومصفوفة الالتباس على test المحجوز | مطبق. اختبار واحد فقط، دون تحقق خارجي أو فواصل ثقة؛ لذلك النتائج محدودة |
-| Clear user flow / usability | أربع تبويبات حسب المرض، إدخال واضح، زر تشغيل، نتيجة مفسرة، وتنبيهات | مطبق لتجربة القيم المنظمة يدويًا |
-| Consistent design / responsiveness | واجهة عربية RTL متناسقة، تصميم Gradio متجاوب مع CSS للشاشات الصغيرة | مطبق مبدئيًا؛ يلزم مراجعة استخدام فعلية على أجهزة مختلفة |
-| Input validation / error handling | فحص الحقول والأرقام والقيم السالبة والفئات غير المعروفة، مع رسائل خطأ مفهومة | مطبق ومختبر آليًا |
-| User-facing explanation of results | عرض تصنيف Dataset، درجة الموديل مع التنبيه أنها غير معايرة طبيًا، وإظهار الحقول المعوّضة أو الخارجة عن مدى التدريب | مطبق. لا يقدم تشخيصًا ولا علاجًا |
+&lt;/div&gt;
 
-إذا كان المطلوب من الدكتورة في هذا التسليم هو **رفع صورة/PDF ثم استخراجها وتوجيهها تلقائيًا**، فهذا الجزء ما زال يحتاج Docling/Agent وربطًا حقيقيًا. المتوفر الآن واجهة اختبار يدوي للنماذج، وليس تدفق التقرير الكامل.
+> **Academic & Non-Diagnostic Notice:** LabReport AI is an academic machine learning and clinical decision-support prototype developed at Mansoura University (Computer Science). Model outputs are uncalibrated classification scores trained on public datasets and **must not** be used for medical diagnosis or treatment. Always consult a qualified physician.
 
-## قصة العمل بالترتيب
+---
 
-### 1. تعريف المشكلة والهدف
+## Overview
 
-حددنا أربع مهام تصنيف منفصلة. لكل مرض ملف Dataset وعمود Target خاص به؛ لم ندمج الأمراض في جدول واحد. الـTarget هو الفئة التي يتعلم الموديل توقعها، مثل `diabetes`، أما الحقول التي يستخدمها فهي Features ويرمز لها بـ`X`.
+Patients routinely receive laboratory reports filled with technical abbreviations and wait days before a clinician explains what their numbers mean. **LabReport AI** bridges that gap through an end-to-end, leak-free pipeline that combines:
 
-### 2. جمع البيانات وفحص الجودة
+- **4 Specialized XGBoost Classifiers** — Dedicated binary models for **Anemia**, **Diabetes**, **Liver Disease**, and **Chronic Kidney Disease (CKD)**, each trained on its own disease-specific clinical features rather than forcing incompatible lab panels into a single model.
+- **Leak-Free ML Engineering** — Raw datasets remain untouched; group-aware stratified splitting (`StratifiedGroupKFold`, 80/20) prevents duplicate-row leakage, and median/mode imputation plus missingness indicators (`_was_missing`) are fit strictly on training folds.
+- **Transparent Explainability (SHAP)** — Global feature-importance plots and held-out evaluation metrics open the black box behind each prediction.
+- **Cited Medical RAG Agent (n8n)** — Automatically routes each prediction to a disease-specialized AI assistant grounded in **WHO / ADA** clinical guidelines, returning structured follow-up protocols, doctor-visit questions, and inline citation IDs (e.g., `WHO-DM-0016`) alongside an interactive session-aware follow-up chat.
+- **Bilingual 3-Step Clinical UI** — Clean Gradio 5 interface supporting instant **Arabic (RTL)** and **English (LTR)** switching without recomputing predictions or losing chat history.
+- **CPU-Only Deployment Ready** — Lightweight Docker container requiring no GPU, ready for free hosting on **Hugging Face Spaces** or **Railway**.
 
-الملفات التي وصلتنا محفوظة كما هي في `data/raw/`. أجرينا فحصًا أوليًا لعدد الصفوف والأعمدة وتوزيع الهدف والخانات الناقصة والتكرارات والمدخلات المتطابقة ذات التسميات المختلفة. ملخص الفحص في `reports/initial_data_audit.csv`.
+---
 
-أبرز ملاحظات الجودة:
+## System Architecture
 
-- الأنيميا: 1,421 صفًا، دون خانات ناقصة ظاهرة، مع تكرارات كثيرة. تحققنا أن كل زوج `(Gender, Hemoglobin)` في هذه المجموعة يقابل وسمًا واحدًا، وأن حدود Hemoglobin تفصل الفئتين تمامًا داخل كل رمز Gender؛ لذلك قد يكون النموذج يتعلم قاعدة إنشاء الوسم مباشرة، ونتيجة 100% لا تثبت تعميمًا طبيًا.
-- السكري: 100,000 صف؛ 91,500 من الفئة 0 و8,500 من الفئة 1. وجدنا 91 تركيبة Features متطابقة مع وسوم مختلفة.
-- الكبد: 583 صفًا، وفيه 4 قيم ناقصة في `Albumin_and_Globulin_Ratio`.
-- الكلى: 400 صف، وبه نواقص كثيرة ورموز `?` في الملف الأصلي.
-
-فحص ارتباط الوسم بالميزات قابل لإعادة التشغيل عبر `src/09_audit_anemia_label.py`، ونتيجته التفصيلية في `reports/anemia_label_dependency_audit.csv`. لم نغير الوسم أو نحذف Hemoglobin؛ وثقنا هذا الخطر بدل إخفائه.
-
-لم نحذف صفوفًا مكررة في خطوة التنظيف. وعند التقسيم أبقينا صفوف الميزات المتطابقة في الجهة نفسها لمنع عبورها بين Train وTest. التكرار وتعارض الوسوم يظلان قيودًا على قوة الاستنتاج.
-
-### 3. تنظيف الصيغ وتجهيز نسخ العمل
-
-`src/02_standardize_formats.py` ينشئ نسخًا في `data/interim/` دون الكتابة فوق الخام. وحّد المسافات النصية، واعتبر الخانات الفارغة و`?` قيمًا ناقصة، وحول `pcv` و`wc` و`rc` في بيانات الكلى إلى أرقام. لم تُحذف صفوف.
-
-تحويل `?` إلى قيمة ناقصة لا يضيف رقمًا ولا يغيّر الهدف؛ هو فقط يعرّف موضع المعلومة المفقودة كي تعالج لاحقًا.
-
-### 4. تحديد المدخلات والهدف ثم التقسيم
-
-كل صف يظل محتويًا على Features وTarget معًا أثناء التقسيم حتى لا تنفصل الإجابة عن سجلها. بعد ذلك يفصل كود التدريب `X` عن `y`.
-
-`src/03_split_data.py` يقسم كل Dataset وحدها ببذرة ثابتة `42`، قبل تعلم أي قيمة تعويض أو فئات ترميز:
-
-| المرض | Train rows | Test rows | طريقة التقسيم |
-|---|---:|---:|---|
-| الأنيميا | 1,137 | 284 | تقسيم طبقي مع إبقاء المدخلات المتطابقة معًا |
-| السكري | 79,999 | 20,001 | تقسيم طبقي مع إبقاء المدخلات المتطابقة معًا |
-| الكبد | 466 | 117 | تقسيم طبقي مع إبقاء المدخلات المتطابقة معًا |
-| الكلى | 320 | 80 | تقسيم طبقي 80/20؛ لم تظهر ميزات متطابقة في تدقيقنا |
-
-ملفات التقسيم قبل التعويض محفوظة في `data/splits/<disease>/train.csv` و`test.csv`. التقرير `reports/train_test_split_summary.csv` يسجل الأحجام وفحص عدم تداخل مجموعات الميزات.
-
-### 5. معالجة Missing Values دون تسريب
-
-بعد تثبيت التقسيم، حسب `src/04_impute_train_only.py` قيم التعويض من **Train فقط**، ثم استخدم القيمة نفسها على Train وTest:
-
-- الأعمدة الرقمية: **Median (الوسيط)**، وليس Mean.
-- الأعمدة الفئوية: **Mode (الأكثر تكرارًا)**.
-
-أضفنا مؤشرًا مثل `column__was_missing` يوضح أن القيمة كانت ناقصة قبل التعويض. لم نعوض Target. مثال: وسيط العمر `age` في تدريب الكلى كان 54، واستخدمنا القيمة نفسها أينما كان العمر مفقودًا في التدريب أو الاختبار. قيم التعويض مفصلة في `reports/imputation_parameters.csv`.
-
-لم نستخدم **Scaler**؛ لأن XGBoost نموذج أشجار، ولا يحتاج عادةً إلى توحيد مقياس المدخلات. أما One-Hot Encoder للفئات فتم تعلم فئاته من التدريب فقط داخل Pipeline التدريب.
-
-### 6. تدريب الموديلات والـBaseline
-
-`src/05_train_and_evaluate.py` يدرب XGBoost منفصلًا لكل مرض. الـBaseline هو توقع الفئة الأكثر شيوعًا في التدريب لكل السجلات؛ نستخدمه لنعرف إن كان XGBoost يتعلم أكثر من مجرد توقع الفئة المنتشرة. أوزان الفئات حُسبت من Train فقط، وعتبة القرار ثابتة عند 0.5. لم نستخدم Test لضبط النماذج.
-
-الإعدادات ثابتة كتجربة أولية (150 شجرة، عمق 3، معدل تعلم 0.05)، وليست ادعاءً بأنها الإعدادات المثلى.
-
-### 7. التقييم والتفسير
-
-استخدمنا Test المحجوز بعد انتهاء التدريب. النتائج التفصيلية في `reports/model_evaluation_metrics.csv`، والتوقعات لكل سجل في `reports/<disease>_test_predictions.csv`.
-
-- Accuracy: الصحيح من كل السجلات.
-- Recall/Sensitivity: نسبة الإيجابيات الحقيقية التي اكتشفها النموذج.
-- Precision: نسبة الإيجابيات الحقيقية من كل ما توقعه النموذج إيجابيًا.
-- Specificity: نسبة السلبيات الحقيقية التي صنفها سلبيًا.
-- F1: توازن بين Precision وRecall.
-- Balanced Accuracy: متوسط Recall للفئة الإيجابية وSpecificity للفئة السلبية.
-- ROC-AUC وPR-AUC/Average Precision: يقيسان ترتيب/تمييز الفئات عبر عتبات مختلفة، وليس دقة التصنيف عند العتبة 0.5 فقط.
-- TP/TN/FP/FN: أعداد النتائج الإيجابية/السلبية الصحيحة والخاطئة التي تبنى عليها المقاييس.
-
-النتائج ليست كلها قوية: السكري لديه Recall مرتفع وPrecision منخفض نسبيًا، والكبد لا يتفوق على Baseline في Accuracy. نتيجة الأنيميا المثالية تستلزم الحذر لأن الوسم قد يكون مرتبطًا مباشرة بميزات الدم، والاختبار ليس تحققًا طبيًا خارجيًا. والكلى والكبد لديهما مجموعتا اختبار صغيرتان.
-
-`src/06_explain_shap.py` ينتج جداول ورسوم أهمية SHAP. هذا تفسير لمساهمات الميزات في مخرجات النموذج، لا علاقة سببية أو تفسير طبي. الرسوم في `reports/figures/`.
-
-## تنظيم البيانات والملفات
-
-- `data/raw/`: ملف ZIP الأصلي والـCSV المستخرجة؛ لا تعدلها.
-- `data/interim/`: نسخ توحيد الصيغ قبل التقسيم.
-- `data/splits/`: الملفات الأصلية للتقسيم Train/Test قبل تعويض النواقص.
-- `data/processed/`: Train/Test بعد التعويض ومؤشرات النقص.
-- `models/<disease>/`: Pipeline محفوظ `xgboost_pipeline.joblib` وإعداداته `training_config.json`.
-- `manual_inputs/`: أمثلة JSON قابلة للتعديل، قيمها أمثلة للبرمجة وليست حالات مرضى.
-- `reports/`: تقارير التدقيق والتقسيم والتعويض والتقييم وSHAP.
-- `ui_ux_mockups/`: صور تصور الشاشات؛ أما الواجهة القابلة للتشغيل فهي `app.py`.
-- `src/model_service.py`: تحقق موحد من الإدخال، تعويض تدريب فقط، وتوقع.
-- `tests/test_project.py`: اختبارات آلية.
-
-## إعادة تشغيل المشروع واختباره
-
-من مجلد المشروع:
-
-```bash
-python3 -m pip install -r requirements.txt
-bash run_ml_pipeline.sh
-python3 -m unittest discover -s tests -v
+```mermaid
+flowchart LR
+    U["User (Arabic RTL / English LTR)"] --> UI["Gradio 5 Frontend (app.py)"]
+    UI --> VAL["Input Validation & Train-Only Imputation (model_service.py)"]
+    VAL --> ML["4 Independent XGBoost Pipelines (Anemia, Diabetes, Liver, Kidney)"]
+    ML --> RES["Step 2: Prediction & Summary"]
+    RES --> SHAP["Step 3: SHAP Plots & Held-Out Metrics"]
+    RES --> HOOK["n8n Webhook Client (rag_agent.py)"]
+    HOOK --> N8N["n8n Medical Orchestrator"]
+    N8N --> RAG["WHO / ADA Guideline RAG Specialist"]
+    RAG --> CHAT["Step 3: Cited Report & Follow-Up Chat (session_id)"]
 ```
 
-`run_ml_pipeline.sh` يعيد تنفيذ التدقيق العام، وتوحيد الصيغ، وتدقيق تبعية وسم الأنيميا، والتقسيم والتعويض والتدريب والتقييم وSHAP. بعده اختبارات المشروع تتحقق من حفظ عدد الصفوف، عدم تداخل المدخلات المتطابقة بين Train/Test، عدم بقاء نواقص في الميزات المجهزة، مطابقة إحصاءات التعويض لإحصاءات Train، وجود المقاييس والنماذج الأربعة، وصحة المدخلات ونتائج الواجهة.
+---
 
-للتجربة اليدوية من سطر الأوامر:
+## Model Performance (Held-Out Test Sets)
 
-```bash
-python3 src/08_predict_custom_input.py diabetes
+All models were evaluated on unseen 20% held-out splits against a majority-class baseline (`reports/model_evaluation_metrics.csv`):
+
+| Disease Panel | Test Rows | Baseline Acc | XGBoost Acc | Balanced Acc | Precision (+) | Recall (+) | ROC-AUC | PR-AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Anemia** \* | 284 | 56.3% | **100.0%** | 100.0% | 100.0% | 100.0% | **1.000** | 1.000 |
+| **Diabetes** | 20,001 | 91.5% | 90.1% | **91.3%** | 45.8% | **92.8%** | **0.979** | 0.887 |
+| **Liver** | 117 | 70.9% | 63.2% | **59.3%** | 77.0% | 68.7% | **0.655** | 0.854 |
+| **Kidney (CKD)** | 80 | 62.5% | **98.8%** | 98.3% | 98.0% | **100.0%** | **0.999** | 1.000 |
+
+### Scientific Integrity & Audit Notes
+
+- **\* Anemia 100% Score Audit (`src/09_audit_anemia_label.py`):** Rather than treating 100% accuracy as model perfection, we audited the dataset and confirmed deterministic label construction with zero overlap on `(Gender, Hemoglobin)` thresholds (`11.9 / 12.0` and `13.4 / 13.5`).
+- **Diabetes Class Imbalance:** The dataset contains a strong class skew (`91.5%` negative vs. `8.5%` positive). Applying train-only `scale_pos_weight` lifted positive-class recall from `0.0%` (baseline) to **92.8%** (`1,578 TP`, `122 FN`), prioritizing screening sensitivity.
+- **Liver Small-Sample Limitation:** With 583 total records (`117` test rows), the majority baseline achieves `70.9%` accuracy only by predicting every patient positive (`0%` specificity). XGBoost improves specificity to **50.0%** (`PR-AUC = 0.854`), while highlighting the need for larger multi-center cohorts.
+- **Diabetes Top SHAP Drivers (`reports/diabetes_shap_importance.csv`):** `HbA1c level` (`1.6924`), `blood glucose level` (`1.0831`), and `age` (`0.6890`).
+
+---
+
+## User Workflow (3-Step Clinical Flow)
+
+1. **Step 1 — Enter & Review Lab Values:** Select one of the four disease tabs (`Anemia`, `Diabetes`, `Liver`, `Kidney`), enter or adjust clinical values, or load realistic example values. Invalid/negative values are rejected upfront; omitted fields are imputed using saved training-set statistics and explicitly flagged to the user.
+2. **Step 2 — Instant ML Triage Result:** Displays the predicted class, model confidence score, reviewed inputs summary, missing-value disclosures, and a prominent non-diagnostic disclaimer.
+3. **Step 3 — SHAP Explainability & Cited AI Assistant:** Presents SHAP feature-importance charts, held-out benchmark metrics, an automatically routed n8n specialist explanation with inline WHO/ADA citation badges, and a persistent follow-up Q&A chat tied to the patient's `session_id`.
+
+---
+
+## n8n Medical Assistant API Contract
+
+`src/rag_agent.py` communicates with an external **n8n** workflow over HTTP POST (`timeout=60s`). The internal key `"anemia"` is automatically normalized to `"anaemia"` to match the orchestrator's routing contract.
+
+**Request Payload:**
+```json
+{
+  "query": "Patient clinical summary or follow-up question",
+  "session_id": "unique-patient-session-uuid",
+  "predicted_disease": "diabetes"
+}
+```
+*Supported `predicted_disease` values: `"diabetes"`, `"anaemia"`, `"liver"`, `"kidney"`, or `""`.*
+
+**Expected Response:**
+```json
+{
+  "specialist": "diabetes",
+  "answer": "Structured Arabic or English medical guidance with [ID: WHO-DM-0016] citations..."
+}
 ```
 
-عدّل ملف `manual_inputs/diabetes.json` أو استخدم التبويب المناسب للمرض. ويمكن تجربة سجل من Test ومقارنته بالـlabel الحقيقي باستخدام:
+---
 
-```bash
-python3 src/07_demo_heldout_prediction.py diabetes --row 0
+## Project Structure
+
+```text
+labreport_ai_ml/
+├── app.py                          # Gradio 5 bilingual 3-step application entry point
+├── Dockerfile                      # CPU-only container ready for Hugging Face Spaces (port 7860)
+├── requirements.txt                # Python dependencies
+├── DEPLOYMENT.md                   # Cloud deployment checklist
+├── data/
+│   ├── raw/                        # Untouched original clinical datasets
+│   ├── interim/                    # Safely standardized formatting outputs
+│   ├── splits/                     # Leak-free 80/20 group-stratified splits
+│   └── processed/                  # Train-only imputed datasets
+├── models/                         # Serialized XGBoost scikit-learn Pipelines (.joblib)
+├── reports/                        # Evaluation CSVs, SHAP tables, audit reports & plots
+├── src/
+│   ├── 01_initial_audit.py         # Raw schema, missingness & duplicate conflict audit
+│   ├── 02_standardize_formats.py   # Non-destructive string/numeric standardization
+│   ├── 03_split_data.py            # StratifiedGroupKFold 80/20 split (zero leakage check)
+│   ├── 04_impute_train_only.py     # Median/mode train-only imputation + missing flags
+│   ├── 05_train_and_evaluate.py    # Train 4 XGBoost models & export benchmark metrics
+│   ├── 06_explain_shap.py          # Generate SHAP feature-importance tables & plots
+│   ├── 07_demo_heldout_prediction.py
+│   ├── 08_predict_custom_input.py
+│   ├── 09_audit_anemia_label.py    # Deterministic threshold audit for Anemia dataset
+│   ├── model_service.py            # Validation, imputation & inference service layer
+│   ├── pipeline_adapter.py         # Bridges ML inference, SHAP & n8n session state
+│   ├── rag_agent.py                # n8n Webhook client & disease-key normalization
+│   ├── ui_components.py            # Custom HTML/CSS components, RTL fixes & Markdown/LaTeX renderer
+│   └── ui_i18n.py                  # Full Arabic (RTL) & English (LTR) localization strings
+└── tests/
+    ├── test_project.py             # ML pipeline & model service unit tests
+    └── test_frontend.py            # UI handler & mocked n8n webhook contract tests
 ```
 
-## تشغيل واجهة Gradio
+---
+
+## Quick Start
+
+### 1. Clone & Install Dependencies
 
 ```bash
-python3 app.py
+git clone https://github.com/[your-username]/labreport_ai_ml.git
+cd labreport_ai_ml
+pip install -r requirements.txt
 ```
 
-افتح `http://127.0.0.1:7860`. رحلة المستخدم في الواجهة:
+### 2. Re-Train Models Locally (Recommended on First Run)
 
-1. يختار تبويب المرض الذي يريد تجربة موديله.
-2. يراجع قيم المثال أو يغير الحقول يدويًا. القوائم الفئوية تعرض مستويات Dataset المعروفة.
-3. يضغط **شغّل النموذج**؛ تتحقق الواجهة من المدخلات ثم تشغل موديل المرض المختار.
-4. تظهر فئة الموديل ودرجة الفئة الإيجابية مع تفسير أنها ليست احتمالًا طبيًا معايرًا، وأي حقول عُوضت أو تجاوزت نطاق التدريب.
-5. يستطيع استعادة قيم المثال بزر **استعادة قيم المثال**.
+Rebuilding the `.joblib` pipelines locally avoids `scikit-learn` / `xgboost` version mismatch warnings across machines:
 
-القيم غير الرقمية والفئات غير المعروفة والقيم السالبة تُرفض برسائل واضحة. إذا تُرك حقل رقمي فارغًا، يعوضه التطبيق بإحصاء من Train ويذكر ذلك. القيم الخارجة عن مدى التدريب تظهر كتحذير فقط ولا توصف تلقائيًا بأنها غير ممكنة طبيًا.
+```bash
+python src/05_train_and_evaluate.py
+```
 
-الواجهة الحالية نموذج إدخال يدوي. رفع الصور وPDF، OCR/Docling، تحديد نوع التقرير آليًا، توجيه الـAgent، وربط RAG بالمصادر ما زالت خارج النسخة الحالية، ولا ينبغي تقديمها على أنها منفذة.
+### 3. Configure the n8n Webhook (Optional)
 
-## ما لا يدعيه المشروع
+By default, the app uses the `N8N_WEBHOOK_URL` environment variable. Set your active webhook endpoint before launching:
 
-الموديلات لا تقدم تشخيصًا طبيًا، ودرجاتها ليست احتمالات خطر سريرية معايرة. تحتاج البيانات ومصادر الوسوم إلى تحقق مستقل، وتحتاج النتائج إلى تقييم على بيانات خارجية ومراجعة اختصاصي قبل أي استخدام طبي. الواجهة للتعلم والعرض الأكاديمي فقط.
+**Windows (PowerShell):**
+```powershell
+$env:N8N_WEBHOOK_URL="https://your-n8n-host/webhook/medical-assistant"
+python app.py
+```
+
+**Linux / macOS:**
+```bash
+export N8N_WEBHOOK_URL="https://your-n8n-host/webhook/medical-assistant"
+python app.py
+```
+
+Open your browser at **`http://127.0.0.1:7860`**.
+
+### 4. Run Automated Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+---
+
+## Deployment (Docker & Hugging Face Spaces)
+
+The included `Dockerfile` is pre-configured for **Hugging Face Spaces (Docker SDK — Free CPU Basic: 2 vCPU, 16 GB RAM)** and sets `PORT=7860`, installs `libgomp1` for XGBoost, and applies UID-1000-compatible permissions.
+
+### Run Locally with Docker
+
+```bash
+docker build -t labreport-ai .
+docker run -p 7860:7860 \
+  -e N8N_WEBHOOK_URL="https://your-n8n-host/webhook/medical-assistant" \
+  labreport-ai
+```
+
+### Deploy to Hugging Face Spaces
+
+1. Create a new Space on [Hugging Face Spaces](https://www.google.com/search?q=https%3A%2F%2Fhuggingface.co%2Fspaces) and select **Docker** as the SDK with **CPU Basic (Free)** hardware.
+2. Push this repository to the Space.
+3. Add `N8N_WEBHOOK_URL` under **Settings → Variables and secrets**.
+
+---
+
+## Roadmap
+
+- [ ] Integrate **Docling** for automated PDF and image lab-report OCR and table extraction.
+- [ ] Add probability calibration (Platt scaling / Isotonic regression) on larger clinical cohorts.
+- [ ] Expand disease coverage (Thyroid, Lipid Profile, CBC differential panels).
+- [ ] Exportable bilingual patient summary PDF for doctor visits.
+
+---
+
+## Team & Acknowledgments
+
+- **Contributors:** `[Add Team Member Names & GitHub Profiles]`
+- **Institution:** Faculty of Computers and Information, Mansoura University
+- **License:** `[MIT License / Academic Use]`
