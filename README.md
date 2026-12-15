@@ -1,219 +1,174 @@
-&lt;div align=&quot;center&quot;&gt;
+# LabReport AI — Multi-Disease Clinical Screening & Agentic RAG System
 
-# LabReport AI
+## Overview & Abstract
 
-**Bilingual Clinical Lab Triage, Explainable Machine Learning & Cited Medical RAG Assistant**
+**LabReport AI** is an end-to-end academic machine learning and clinical decision-support prototype designed to help patients and clinicians interpret structured laboratory test results across **four major chronic conditions**: **Anemia, Diabetes, Liver Disease, and Chronic Kidney Disease (CKD)**.
 
-[Python](https://www.google.com/search?q=https%3A%2F%2Fwww.python.org%2F)
-[XGBoost](https://www.google.com/search?q=https%3A%2F%2Fxgboost.readthedocs.io%2F)
-[Gradio](https://www.google.com/search?q=https%3A%2F%2Fwww.gradio.app%2F)
-[SHAP](https://www.google.com/search?q=https%3A%2F%2Fshap.readthedocs.io%2F)
-[n8n](https://www.google.com/search?q=https%3A%2F%2Fn8n.io%2F)
-[Docker](https://www.google.com/search?q=https%3A%2F%2Fhuggingface.co%2Fspaces)
+The system bridges **deterministic tabular machine learning** with **explainable, guideline-grounded agentic AI** inside a bilingual (**Arabic RTL / English LTR**) three-step clinical workflow:
+1. **Structured Screening (`XGBoost`):** Validates lab biomarkers (entered manually or parsed from PDF/image reports) and routes them to four independently trained, leakage-free `XGBoost` classifiers.
+2. **Model Transparency (`SHAP`):** Explains which specific biomarkers drove each classification using post-hoc `TreeExplainer` feature attributions.
+3. **Grounded Clinical Guidance (`n8n + RAG Agent`):** Sends the model output, lab values, and data-quality flags to an **n8n Multi-Agent Orchestrator**, which routes the case to a disease-specific medical specialist backed by **WHO and ADA clinical guidelines** to provide a plain-language educational summary, source citations, and interactive follow-up Q&A.
 
-*Turning complex lab abbreviations (`HbA1c`, `ALT`, `Creatinine`, `Hemoglobin`) into clear, explainable insights and WHO/ADA-grounded guidance in Arabic (RTL) and English (LTR).*
-
-&lt;/div&gt;
-
-> **Academic & Non-Diagnostic Notice:** LabReport AI is an academic machine learning and clinical decision-support prototype developed at Mansoura University (Computer Science). Model outputs are uncalibrated classification scores trained on public datasets and **must not** be used for medical diagnosis or treatment. Always consult a qualified physician.
+> **Academic Disclaimer:** This system is an educational and research prototype trained on public tabular datasets. Model scores represent uncalibrated dataset classifications and do not constitute medical diagnoses or clinical risk probabilities.
 
 ---
 
-## Overview
+## Problem Statement
 
-Patients routinely receive laboratory reports filled with technical abbreviations and wait days before a clinician explains what their numbers mean. **LabReport AI** bridges that gap through an end-to-end, leak-free pipeline that combines:
+Interpreting routine laboratory reports presents three core challenges in real-world healthcare and medical AI applications:
 
-- **4 Specialized XGBoost Classifiers** — Dedicated binary models for **Anemia**, **Diabetes**, **Liver Disease**, and **Chronic Kidney Disease (CKD)**, each trained on its own disease-specific clinical features rather than forcing incompatible lab panels into a single model.
-- **Leak-Free ML Engineering** — Raw datasets remain untouched; group-aware stratified splitting (`StratifiedGroupKFold`, 80/20) prevents duplicate-row leakage, and median/mode imputation plus missingness indicators (`_was_missing`) are fit strictly on training folds.
-- **Transparent Explainability (SHAP)** — Global feature-importance plots and held-out evaluation metrics open the black box behind each prediction.
-- **Cited Medical RAG Agent (n8n)** — Automatically routes each prediction to a disease-specialized AI assistant grounded in **WHO / ADA** clinical guidelines, returning structured follow-up protocols, doctor-visit questions, and inline citation IDs (e.g., `WHO-DM-0016`) alongside an interactive session-aware follow-up chat.
-- **Bilingual 3-Step Clinical UI** — Clean Gradio 5 interface supporting instant **Arabic (RTL)** and **English (LTR)** switching without recomputing predictions or losing chat history.
-- **CPU-Only Deployment Ready** — Lightweight Docker container requiring no GPU, ready for free hosting on **Hugging Face Spaces** or **Railway**.
+1. **Patient & Triage Comprehension Gap:** Laboratory reports contain dense biochemical abbreviations, units, and reference thresholds (e.g., `HbA1c`, `MCV`, `ALT`, `AST`, `Serum Creatinine`) that are difficult for non-specialists to interpret prior to a physician consultation.
+2. **Black-Box ML vs. Unconstrained LLMs:** Traditional tabular classifiers output raw class labels without clinical context, whereas standalone Large Language Models (LLMs) risk hallucinating numerical cutoffs or giving unverified medical advice without deterministic scoring and authoritative citations.
+3. **Incomplete Lab Panels & Silent Guessing:** Real-world lab reports frequently omit one or more biomarkers. Naive pipelines either fail on missing inputs or silently impute values without informing the user or the downstream reasoning agent.
+
+### How LabReport AI Solves This
+* **No-Guessing Transparency:** Omitted fields are never fabricated; they are imputed using **training-set-only statistics** (median/mode), flagged via binary `<feature>__was_missing` indicators, and explicitly disclosed in the UI and agent prompt.
+* **Hybrid Deterministic + Agentic Architecture:** `XGBoost` handles structured numerical classification, `SHAP` provides mathematical feature attribution, and the `n8n` RAG agent grounds explanations in verified **WHO/ADA** manuals with persistent patient `session_id` memory.
 
 ---
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    U["User (Arabic RTL / English LTR)"] --> UI["Gradio 5 Frontend (app.py)"]
-    UI --> VAL["Input Validation & Train-Only Imputation (model_service.py)"]
-    VAL --> ML["4 Independent XGBoost Pipelines (Anemia, Diabetes, Liver, Kidney)"]
-    ML --> RES["Step 2: Prediction & Summary"]
-    RES --> SHAP["Step 3: SHAP Plots & Held-Out Metrics"]
-    RES --> HOOK["n8n Webhook Client (rag_agent.py)"]
-    HOOK --> N8N["n8n Medical Orchestrator"]
-    N8N --> RAG["WHO / ADA Guideline RAG Specialist"]
-    RAG --> CHAT["Step 3: Cited Report & Follow-Up Chat (session_id)"]
-```
+    [Lab Report (PDF / Image) or Manual Entry]
+                       │
+                       ▼
+          ┌─────────────────────────┐
+          │   Gradio Bilingual UI   │  (Arabic RTL / English LTR · 3-Step Workflow)
+          │   app.py / ui_*.py      │
+          └────────────┬────────────┘
+                       │
+             ┌─────────┴─────────┐
+             ▼                   ▼
+     ┌───────────────┐   ┌───────────────────────┐
+     │ Docling OCR   │   │  model_service.py     │  Train-only imputation +
+     │ (Optional API)│   │  4x XGBoost Pipelines │  __was_missing flags
+     └───────────────┘   └───────────┬───────────┘
+                                     │
+                       ┌─────────────┴─────────────┐
+                       ▼                           ▼
+           ┌───────────────────────┐   ┌───────────────────────┐
+           │  SHAP Explainability  │   │  n8n RAG Orchestrator │
+           │  06_explain_shap.py   │   │  rag_agent.py (POST)  │
+           └───────────────────────┘   └───────────┬───────────┘
+                                                   │
+                                                   ▼
+                                       [Specialist Agent (WHO/ADA)]
+                                        Grounded Summary & Follow-up Chat
 
 ---
 
-## Model Performance (Held-Out Test Sets)
+## Disease Models & Dataset Specifications
 
-All models were evaluated on unseen 20% held-out splits against a majority-class baseline (`reports/model_evaluation_metrics.csv`):
+Each disease panel uses a dedicated preprocessing and `XGBoost` pipeline saved at `models/<disease>/xgboost_pipeline.joblib`. Every biomarker is paired with a binary missingness indicator (`<feature>__was_missing`), doubling the feature vector passed to the model.
 
-| Disease Panel | Test Rows | Baseline Acc | XGBoost Acc | Balanced Acc | Precision (+) | Recall (+) | ROC-AUC | PR-AUC |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Anemia** \* | 284 | 56.3% | **100.0%** | 100.0% | 100.0% | 100.0% | **1.000** | 1.000 |
-| **Diabetes** | 20,001 | 91.5% | 90.1% | **91.3%** | 45.8% | **92.8%** | **0.979** | 0.887 |
-| **Liver** | 117 | 70.9% | 63.2% | **59.3%** | 77.0% | 68.7% | **0.655** | 0.854 |
-| **Kidney (CKD)** | 80 | 62.5% | **98.8%** | 98.3% | 98.0% | **100.0%** | **0.999** | 1.000 |
-
-### Scientific Integrity & Audit Notes
-
-- **\* Anemia 100% Score Audit (`src/09_audit_anemia_label.py`):** Rather than treating 100% accuracy as model perfection, we audited the dataset and confirmed deterministic label construction with zero overlap on `(Gender, Hemoglobin)` thresholds (`11.9 / 12.0` and `13.4 / 13.5`).
-- **Diabetes Class Imbalance:** The dataset contains a strong class skew (`91.5%` negative vs. `8.5%` positive). Applying train-only `scale_pos_weight` lifted positive-class recall from `0.0%` (baseline) to **92.8%** (`1,578 TP`, `122 FN`), prioritizing screening sensitivity.
-- **Liver Small-Sample Limitation:** With 583 total records (`117` test rows), the majority baseline achieves `70.9%` accuracy only by predicting every patient positive (`0%` specificity). XGBoost improves specificity to **50.0%** (`PR-AUC = 0.854`), while highlighting the need for larger multi-center cohorts.
-- **Diabetes Top SHAP Drivers (`reports/diabetes_shap_importance.csv`):** `HbA1c level` (`1.6924`), `blood glucose level` (`1.0831`), and `age` (`0.6890`).
+| Disease Panel | Dataset File | Core Features | Model Inputs | Target Column & Encoding |
+| :--- | :--- | :---: | :---: | :--- |
+| **Anemia** | `anemia.csv` | 5 (`Gender`, `Hemoglobin`, `MCH`, `MCHC`, `MCV`) | 10 | `Result`: `1` = Anemia, `0` = Normal |
+| **Diabetes** | `diabetes_prediction_dataset.csv` | 8 (`gender`, `age`, `hypertension`, `heart_disease`, `smoking_history`, `bmi`, `HbA1c_level`, `blood_glucose_level`) | 16 | `diabetes`: `1` = Diabetes, `0` = Normal |
+| **Liver** | `indian_liver_patient.csv` | 10 (`Age`, `Gender`, `Total_Bilirubin`, `Direct_Bilirubin`, `Alkaline_Phosphotase`, `Alamine_Aminotransferase`, `Aspartate_Aminotransferase`, `Total_Protiens`, `Albumin`, `Albumin_and_Globulin_Ratio`) | 20 | `Dataset`: `1` → `1` (Liver Disease), `2` → `0` (Normal) |
+| **Kidney (CKD)** | `kidney_disease.csv` | 24 (`age`, `bp`, `sg`, `al`, `su`, `rbc`, `pc`, `pcc`, `ba`, `bgr`, `bu`, `sc`, `sod`, `pot`, `hemo`, `pcv`, `wc`, `rc`, `htn`, `dm`, `cad`, `appet`, `pe`, `ane`) | 48 | `classification`: `ckd` → `1`, `notckd` → `0` (`id` excluded) |
 
 ---
 
-## User Workflow (3-Step Clinical Flow)
+## ML Lifecycle & Leakage-Free Pipeline (`src/`)
 
-1. **Step 1 — Enter & Review Lab Values:** Select one of the four disease tabs (`Anemia`, `Diabetes`, `Liver`, `Kidney`), enter or adjust clinical values, or load realistic example values. Invalid/negative values are rejected upfront; omitted fields are imputed using saved training-set statistics and explicitly flagged to the user.
-2. **Step 2 — Instant ML Triage Result:** Displays the predicted class, model confidence score, reviewed inputs summary, missing-value disclosures, and a prominent non-diagnostic disclaimer.
-3. **Step 3 — SHAP Explainability & Cited AI Assistant:** Presents SHAP feature-importance charts, held-out benchmark metrics, an automatically routed n8n specialist explanation with inline WHO/ADA citation badges, and a persistent follow-up Q&A chat tied to the patient's `session_id`.
-
----
-
-## n8n Medical Assistant API Contract
-
-`src/rag_agent.py` communicates with an external **n8n** workflow over HTTP POST (`timeout=60s`). The internal key `"anemia"` is automatically normalized to `"anaemia"` to match the orchestrator's routing contract.
-
-**Request Payload:**
-```json
-{
-  "query": "Patient clinical summary or follow-up question",
-  "session_id": "unique-patient-session-uuid",
-  "predicted_disease": "diabetes"
-}
-```
-*Supported `predicted_disease` values: `"diabetes"`, `"anaemia"`, `"liver"`, `"kidney"`, or `""`.*
-
-**Expected Response:**
-```json
-{
-  "specialist": "diabetes",
-  "answer": "Structured Arabic or English medical guidance with [ID: WHO-DM-0016] citations..."
-}
-```
+1. **`src/01_initial_audit.py` — Read-Only Data Quality Audit**
+   Inspects raw CSV files without modification; logs row counts, missing cell distributions, exact duplicates, and identical feature rows with conflicting target labels (`reports/initial_data_audit.csv`).
+2. **`src/02_standardize_formats.py` — Deterministic Formatting**
+   Trims whitespace, converts blank strings and `?` placeholders to `NaN`, and parses numeric columns stored as text in the kidney dataset (`pcv`, `wc`, `rc`).
+3. **`src/03_split_data.py` — Leakage-Safe Train/Test Split (80/20)**
+   Splits data *before* any imputation or encoding (`random_state=42`). Uses `StratifiedGroupKFold` (grouped by feature-row hash) on **Anemia, Diabetes, and Liver** so identical feature rows never leak across train and test splits; uses a stratified 80/20 split on **Kidney**.
+4. **`src/04_impute_train_only.py` — Train-Only Imputation & Missingness Flags**
+   Computes numeric **medians** and categorical **modes** strictly from `train.csv`, transforms both `train` and `test`, and appends `<col>__was_missing` flags so the model distinguishes observed values from imputed ones.
+5. **`src/05_train_and_evaluate.py` — Pipeline Training & Evaluation**
+   Fits `ColumnTransformer` (`OneHotEncoder(handle_unknown="ignore")`) + `XGBClassifier` (`n_estimators=150`, `max_depth=3`, `learning_rate=0.05`, `subsample=0.9`, `colsample_bytree=0.9`, `scale_pos_weight` for class imbalance). Evaluates once on the held-out test set against a majority-class baseline (`reports/model_evaluation_metrics.csv`).
+6. **`src/06_explain_shap.py` — Post-Hoc SHAP Attribution**
+   Computes global feature contributions via `shap.TreeExplainer` on held-out test samples, exporting importance tables and bar charts under `reports/`.
+7. **`src/07_demo_heldout_prediction.py` & `src/08_predict_custom_input.py` — CLI Verification**
+   CLI scripts for testing individual held-out test rows or custom JSON records from `manual_inputs/<disease>.json`.
+8. **`src/09_audit_anemia_label.py` — Target-Dependency Audit**
+   Audits deterministic separation between `Gender`/`Hemoglobin` and `Result` in the anemia dataset for scientific transparency.
 
 ---
 
-## Project Structure
+## Application & Agent Integration Modules
 
-```text
-labreport_ai_ml/
-├── app.py                          # Gradio 5 bilingual 3-step application entry point
-├── Dockerfile                      # CPU-only container ready for Hugging Face Spaces (port 7860)
-├── requirements.txt                # Python dependencies
-├── DEPLOYMENT.md                   # Cloud deployment checklist
-├── data/
-│   ├── raw/                        # Untouched original clinical datasets
-│   ├── interim/                    # Safely standardized formatting outputs
-│   ├── splits/                     # Leak-free 80/20 group-stratified splits
-│   └── processed/                  # Train-only imputed datasets
-├── models/                         # Serialized XGBoost scikit-learn Pipelines (.joblib)
-├── reports/                        # Evaluation CSVs, SHAP tables, audit reports & plots
-├── src/
-│   ├── 01_initial_audit.py         # Raw schema, missingness & duplicate conflict audit
-│   ├── 02_standardize_formats.py   # Non-destructive string/numeric standardization
-│   ├── 03_split_data.py            # StratifiedGroupKFold 80/20 split (zero leakage check)
-│   ├── 04_impute_train_only.py     # Median/mode train-only imputation + missing flags
-│   ├── 05_train_and_evaluate.py    # Train 4 XGBoost models & export benchmark metrics
-│   ├── 06_explain_shap.py          # Generate SHAP feature-importance tables & plots
-│   ├── 07_demo_heldout_prediction.py
-│   ├── 08_predict_custom_input.py
-│   ├── 09_audit_anemia_label.py    # Deterministic threshold audit for Anemia dataset
-│   ├── model_service.py            # Validation, imputation & inference service layer
-│   ├── pipeline_adapter.py         # Bridges ML inference, SHAP & n8n session state
-│   ├── rag_agent.py                # n8n Webhook client & disease-key normalization
-│   ├── ui_components.py            # Custom HTML/CSS components, RTL fixes & Markdown/LaTeX renderer
-│   └── ui_i18n.py                  # Full Arabic (RTL) & English (LTR) localization strings
-└── tests/
-    ├── test_project.py             # ML pipeline & model service unit tests
-    └── test_frontend.py            # UI handler & mocked n8n webhook contract tests
-```
+- **`app.py` / `src/ui_components.py` / `src/ui_i18n.py`**: 3-step clinical Gradio interface (*1. Enter & Review Values → 2. Model Result → 3. SHAP & RAG Explanation*) supporting Arabic (`RTL`) and English (`LTR`), routing readiness indicators, and out-of-range warnings.
+- **`src/model_service.py`**: Real-time inference engine enforcing input validation, numeric range checks, train-only imputation, and `XGBoost` probability scoring.
+- **`src/pipeline_adapter.py`**: Adapter connecting the UI with Docling extraction, precomputed SHAP/evaluation metrics, and the RAG client.
+- **`src/rag_agent.py`**: HTTP `POST` client communicating with the **n8n Medical Assistant Orchestrator** using the JSON contract below:
+
+    // Request -> POST $N8N_WEBHOOK_URL
+    {
+      "query": "Structured summary of XGBoost prediction, lab values, and imputed/out-of-range flags",
+      "session_id": "patient_101",
+      "predicted_disease": "anaemia | diabetes | liver | kidney"
+    }
+
+    // Response
+    {
+      "specialist": "diabetes",
+      "answer": "Guideline-grounded explanation with WHO/ADA citations"
+    }
 
 ---
 
-## Quick Start
+## Repository Structure
 
-### 1. Clone & Install Dependencies
-
-```bash
-git clone https://github.com/[your-username]/labreport_ai_ml.git
-cd labreport_ai_ml
-pip install -r requirements.txt
-```
-
-### 2. Re-Train Models Locally (Recommended on First Run)
-
-Rebuilding the `.joblib` pipelines locally avoids `scikit-learn` / `xgboost` version mismatch warnings across machines:
-
-```bash
-python src/05_train_and_evaluate.py
-```
-
-### 3. Configure the n8n Webhook (Optional)
-
-By default, the app uses the `N8N_WEBHOOK_URL` environment variable. Set your active webhook endpoint before launching:
-
-**Windows (PowerShell):**
-```powershell
-$env:N8N_WEBHOOK_URL="https://your-n8n-host/webhook/medical-assistant"
-python app.py
-```
-
-**Linux / macOS:**
-```bash
-export N8N_WEBHOOK_URL="https://your-n8n-host/webhook/medical-assistant"
-python app.py
-```
-
-Open your browser at **`http://127.0.0.1:7860`**.
-
-### 4. Run Automated Tests
-
-```bash
-python -m unittest discover -s tests -v
-```
+    labreport-ai/
+    ├── app.py                        # Gradio web application entry point
+    ├── Dockerfile                    # Container setup for Render / Koyeb
+    ├── requirements.txt              # Python dependencies
+    ├── src/
+    │   ├── 01_initial_audit.py       # Raw dataset quality & conflict audit
+    │   ├── 02_standardize_formats.py # Safe type & missing-token standardization
+    │   ├── 03_split_data.py          # Group-aware 80/20 train/test splitting
+    │   ├── 04_impute_train_only.py   # Train-only imputation + __was_missing flags
+    │   ├── 05_train_and_evaluate.py  # XGBoost pipeline training & metrics
+    │   ├── 06_explain_shap.py        # SHAP feature importance & plots
+    │   ├── 07_demo_heldout_prediction.py
+    │   ├── 08_predict_custom_input.py
+    │   ├── 09_audit_anemia_label.py  # Anemia target-dependency audit
+    │   ├── model_service.py          # Live input validation & XGBoost inference
+    │   ├── pipeline_adapter.py       # Adapter for Docling, SHAP, metrics & RAG
+    │   ├── rag_agent.py              # n8n webhook client & query builder
+    │   ├── ui_components.py          # Custom HTML/CSS clinical UI components
+    │   └── ui_i18n.py                # Arabic/English translations & field metadata
+    ├── models/<disease>/             # Saved xgboost_pipeline.joblib & training_config.json
+    ├── reports/                      # Audit CSVs, evaluation metrics & SHAP figures
+    └── manual_inputs/                # Sample JSON inputs for CLI testing
 
 ---
 
-## Deployment (Docker & Hugging Face Spaces)
+## Setup & Running
 
-The included `Dockerfile` is pre-configured for **Hugging Face Spaces (Docker SDK — Free CPU Basic: 2 vCPU, 16 GB RAM)** and sets `PORT=7860`, installs `libgomp1` for XGBoost, and applies UID-1000-compatible permissions.
+### 1. Install Dependencies
 
-### Run Locally with Docker
+    pip install -r requirements.txt
 
-```bash
-docker build -t labreport-ai .
-docker run -p 7860:7860 \
-  -e N8N_WEBHOOK_URL="https://your-n8n-host/webhook/medical-assistant" \
-  labreport-ai
-```
+### 2. Configure Environment Variables
+Add these variables to `.env` locally or in your cloud host's **Environment Variables** settings:
 
-### Deploy to Hugging Face Spaces
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `GRADIO_SERVER_NAME` | Yes (Cloud) | Set to `0.0.0.0` for Docker / Render / Koyeb hosting |
+| `N8N_WEBHOOK_URL` | Yes | Full n8n webhook URL (`https://<tunnel>/webhook/medical-assistant`) |
+| `GOOGLE_API_KEY` | Optional | Gemini API key (if direct LLM/extraction calls are enabled) |
+| `DOCLING_API_URL` | Optional | Remote Docling endpoint for automated PDF/image lab parsing |
+| `RAG_API_URL` | Optional | Custom REST RAG endpoint override |
 
-1. Create a new Space on [Hugging Face Spaces](https://www.google.com/search?q=https%3A%2F%2Fhuggingface.co%2Fspaces) and select **Docker** as the SDK with **CPU Basic (Free)** hardware.
-2. Push this repository to the Space.
-3. Add `N8N_WEBHOOK_URL` under **Settings → Variables and secrets**.
+### 3. Run the Application
 
----
+    python app.py
 
-## Roadmap
+### 4. Re-Run the ML Training & SHAP Pipeline (Optional)
 
-- [ ] Integrate **Docling** for automated PDF and image lab-report OCR and table extraction.
-- [ ] Add probability calibration (Platt scaling / Isotonic regression) on larger clinical cohorts.
-- [ ] Expand disease coverage (Thyroid, Lipid Profile, CBC differential panels).
-- [ ] Exportable bilingual patient summary PDF for doctor visits.
+    python src/01_initial_audit.py
+    python src/02_standardize_formats.py
+    python src/03_split_data.py
+    python src/04_impute_train_only.py
+    python src/05_train_and_evaluate.py
+    python src/06_explain_shap.py
 
----
-
-## Team & Acknowledgments
-
-- **Contributors:** `[Add Team Member Names & GitHub Profiles]`
-- **Institution:** Faculty of Computers and Information, Mansoura University
-- **License:** `[MIT License / Academic Use]`
+### 5. Deploy via Docker (Render / Koyeb)
+Connect the GitHub repository as a **Docker Web Service**, expose the Gradio port (`7860` / `$PORT`), and configure the environment variables above.
