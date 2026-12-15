@@ -1,0 +1,12 @@
+{
+  "Age": 45,
+  "Gender": "Male",
+  "Total_Bilirubin": 1.0,
+  "Direct_Bilirubin": 0.3,
+  "Alkaline_Phosphotase": 208,
+  "Alamine_Aminotransferase": 33,
+  "Aspartate_Aminotransferase": 41,
+  "Total_Protiens": 6.5,
+  "Albumin": 3.1,
+  "Albumin_and_Globulin_Ratio": 0.9
+}

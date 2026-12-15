@@ -1,0 +1,5 @@
+dataset_file,rows_preserved,missing_cells_before,missing_cells_after_safe_formatting,numeric_text_columns_converted,raw_source,working_copy
+anemia.csv,1421,0,0,,data/raw/الامراض/انيميا/anemia.csv,data/interim/anemia.csv
+diabetes_prediction_dataset.csv,100000,0,0,,data/raw/الامراض/سكر/diabetes_prediction_dataset.csv,data/interim/diabetes_prediction_dataset.csv
+indian_liver_patient.csv,583,4,4,,data/raw/الامراض/كبد/indian_liver_patient.csv,data/interim/indian_liver_patient.csv
+kidney_disease.csv,400,1009,1012,"pcv, wc, rc",data/raw/الامراض/كلي/kidney_disease.csv,data/interim/kidney_disease.csv

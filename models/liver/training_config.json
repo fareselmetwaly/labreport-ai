@@ -1,0 +1,19 @@
+{
+  "target": "Dataset",
+  "positive_class_mapping": {
+    "1": 1,
+    "2": 0
+  },
+  "majority_baseline_class_from_training": 1,
+  "positive_class_weight_from_training": 0.3993993993993994,
+  "decision_threshold": 0.5,
+  "hyperparameters": {
+    "n_estimators": 150,
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "subsample": 0.9,
+    "colsample_bytree": 0.9,
+    "random_state": 42
+  },
+  "test_used_for_tuning": false
+}

@@ -1,0 +1,22 @@
+encoded_feature,mean_absolute_shap_value,interpretation_note
+remainder__Alamine_Aminotransferase,0.44245714,Contribution to this model's output; not a causal or medical explanation
+remainder__Total_Bilirubin,0.40990204,Contribution to this model's output; not a causal or medical explanation
+remainder__Alkaline_Phosphotase,0.38525784,Contribution to this model's output; not a causal or medical explanation
+remainder__Age,0.24399063,Contribution to this model's output; not a causal or medical explanation
+remainder__Direct_Bilirubin,0.22943215,Contribution to this model's output; not a causal or medical explanation
+remainder__Albumin,0.19551803,Contribution to this model's output; not a causal or medical explanation
+remainder__Total_Protiens,0.15497664,Contribution to this model's output; not a causal or medical explanation
+remainder__Albumin_and_Globulin_Ratio,0.09266569,Contribution to this model's output; not a causal or medical explanation
+remainder__Aspartate_Aminotransferase,0.09199614,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__Gender_Female,0.0038089668,Contribution to this model's output; not a causal or medical explanation
+categorical_one_hot__Gender_Male,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Age__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Gender__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Total_Bilirubin__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Direct_Bilirubin__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Alkaline_Phosphotase__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Alamine_Aminotransferase__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Aspartate_Aminotransferase__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Total_Protiens__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Albumin__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
+remainder__Albumin_and_Globulin_Ratio__was_missing,0.0,Contribution to this model's output; not a causal or medical explanation
